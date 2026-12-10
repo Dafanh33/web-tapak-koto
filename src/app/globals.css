@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme inline {
+  --color-marawa: #7F1D1D;
+  --color-marawa-dark: #5C1313;
+  --color-songket: #D97706;
+  --color-songket-light: #F59E0B;
+  --color-ngarai: #14532D;
+  --color-ngarai-light: #166534;
+  --color-darurat: #DC2626;
+  --color-gading: #FAF9F6;
+  --color-gading-warm: #F4F0E8;
+  --color-arang: #1C1917;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #FAF9F6;
+  color: #1C1917;
+}
+
+body {
+  background-color: #FAF9F6;
+  color: #1C1917;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Subtle Minangkabau Songket Pucuak Rabuang SVG background pattern */
+.songket-bg-subtle {
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D97706' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M32 4 L44 20 L32 36 L20 20 Z'/%3E%3Cpath d='M32 12 L38 20 L32 28 L26 20 Z'/%3E%3Cpath d='M0 32 L12 48 L0 64 M64 32 L52 48 L64 64'/%3E%3Cpath d='M32 36 L44 52 L32 64 L20 52 Z'/%3E%3Ccircle cx='32' cy='20' r='1.5' fill='%237F1D1D' fill-opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.songket-bg-dark {
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23F59E0B' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M32 4 L44 20 L32 36 L20 20 Z'/%3E%3Cpath d='M32 12 L38 20 L32 28 L26 20 Z'/%3E%3Cpath d='M0 32 L12 48 L0 64 M64 32 L52 48 L64 64'/%3E%3Ccircle cx='32' cy='20' r='1.5' fill='%23F59E0B' fill-opacity='0.22'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Marquee Live Ticker */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 42s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle floating pulse for map markers & Uni AI */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Leaflet editorial styling overrides */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  z-index: 10;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 18px 38px -10px rgba(28, 25, 23, 0.25) !important;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  background: #FAF9F6 !important;
+  color: #1C1917 !important;
+}
+
+.leaflet-popup-tip {
+  background: #FAF9F6 !important;
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4F0E8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C7B9A5;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7F1D1D;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

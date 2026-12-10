@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Nagari {
+  id              String           @id @default(cuid())
+  slug            String           @unique
+  name            String
+  tagline         String
+  description     String
+  population      Int
+  elevation       Int
+  areaKm2         Float
+  commodities     String[]
+  umkmCount       Int              @default(0)
+  disasterRisk    String           // Rendah | Sedang | Tinggi
+  roadStatus      String           @default("Lancar")
+  latitude        Float
+  longitude       Float
+  evacuationPoint String
+  waliNagari      String
+  contactPhone    String
+  imageUrl        String
+  destinations    Destination[]
+  umkmProducts    UmkmProduct[]
+  disasterStatus  DisasterStatus[]
+  citizenReports  CitizenReport[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Destination {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  name             String
+  category         String          // Wisata Alam & Ngarai | Kerajinan & Budaya | Kuliner Legendaris | Homestay & Penginapan | Paket Eduwisata
+  nagariId         String
+  nagari           Nagari          @relation(fields: [nagariId], references: [id], onDelete: Cascade)
+  nagariName       String
+  shortDesc        String
+  description      String
+  history          String
+  ticketPrice      Int             @default(0)
+  guidePrice       Int             @default(75000)
+  workshopPrice    Int             @default(0)
+  workshopName     String?
+  openHours        String          @default("07:30 - 17:30 WIB")
+  facilities       String[]
+  roadAccessStatus String          @default("Aman") // Aman | Waspada | Tutup
+  roadNote         String          @default("Jalur aspal mulus, dapat dilalui motor & mobil.")
+  rating           Float           @default(4.8)
+  reviewCount      Int             @default(24)
+  visitorCount     Int             @default(1200)
+  latitude         Float
+  longitude        Float
+  imageUrl         String
+  gallery          String[]
+  isFeatured       Boolean         @default(false)
+  reviewsJson      String          @default("[]")
+  bookings         BookingTicket[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model UmkmProduct {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  category        String   // Kerajinan Perak | Sulaman & Tenun | Kuliner & Oleh-oleh | Kopi & Agrikultur | Madu & Herbal
+  nagariId        String
+  nagari          Nagari   @relation(fields: [nagariId], references: [id], onDelete: Cascade)
+  nagariName      String
+  artisanName     String
+  artisanRole     String
+  artisanPhone    String
+  artisanStory    String
+  resilienceStory String
+  price           Int
+  unit            String   @default("pcs")
+  stock           Int      @default(25)
+  specs           String[]
+  description     String
+  imageUrl        String
+  gallery         String[]
+  isFeatured      Boolean  @default(false)
+  isVerified      Boolean  @default(true)
+  salesCount      Int      @default(40)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BookingTicket {
+  id              String      @id @default(cuid())
+  ticketCode      String      @unique
+  destinationId   String
+  destination     Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  destinationName String
+  visitorName     String
+  visitorEmail    String
+  visitorPhone    String
+  visitDate       String
+  quantity        Int         @default(1)
+  includeGuide    Boolean     @default(false)
+  includeWorkshop Boolean     @default(false)
+  totalPrice      Int
+  paymentStatus   String      @default("LUNAS")
+  notes           String?
+  createdAt       DateTime    @default(now())
+}
+
+model DisasterStatus {
+  id                 String   @id @default(cuid())
+  nagariId           String
+  nagari             Nagari   @relation(fields: [nagariId], references: [id], onDelete: Cascade)
+  nagariName         String
+  corridorName       String
+  alertLevel         String   @default("AMAN") // AMAN | WASPADA | SIAGA | AWAS
+  rainfallMm         Float    @default(12.4)
+  riverDischarge     String   @default("Normal (18 m³/s)")
+  volcanoStatus      String   @default("Marapi Level II (Waspada) · Singgalang Normal")
+  roadStatus         String   @default("BUKA_LANCAR") // BUKA_LANCAR | BUKA_WASPADA | BUKA_TUTUP | TUTUP_TOTAL
+  roadNote           String
+  evacuationPoint    String
+  evacuationCapacity Int      @default(500)
+  evacuationLat      Float
+  evacuationLng      Float
+  updatedAt          DateTime @updatedAt
+}
+
+model CitizenReport {
+  id             String   @id @default(cuid())
+  reporterName   String
+  reporterPhone  String
+  nagariId       String?
+  nagari         Nagari?  @relation(fields: [nagariId], references: [id], onDelete: SetNull)
+  nagariName     String
+  category       String   // Longsor | Pohon Tumbang | Genangan / Banjir | Jalan Rusak | Aliran Lahar | Lainnya
+  severity       String   @default("Sedang") // Rendah | Sedang | Darurat
+  locationDetail String
+  description    String
+  latitude       Float?
+  longitude      Float?
+  status         String   @default("DILAPORKAN") // DILAPORKAN | DIVERIFIKASI | DITANGANI | SELESAI
+  adminNote      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  role         String   @default("TIM_KKN") // ADMIN_NAGARI | TIM_KKN | SUPER_ADMIN
+  nagariScope  String   @default("Kecamatan IV Koto")
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
