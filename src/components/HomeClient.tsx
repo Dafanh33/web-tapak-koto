@@ -801,7 +801,7 @@ export function HomeClient({
                   <a
                     href={
                       process.env.NEXT_PUBLIC_GUGUAK_URL ||
-                      "https://web-guguak-tabek-sarojo.vercel.app"
+                      "https://guguaktabeksarojo.vercel.app"
                     }
                     target="_blank"
                     rel="noopener noreferrer"
