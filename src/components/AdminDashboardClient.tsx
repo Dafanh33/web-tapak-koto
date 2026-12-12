@@ -91,7 +91,7 @@ export function AdminDashboardClient({
   // Add Destination form
   const [newDest, setNewDest] = useState({
     name: "",
-    category: "Wisata Alam & Ngarai",
+    category: "Wisata Alam",
     nagariId: "nag-koto-gadang",
     shortDesc: "",
     ticketPrice: 15000,
@@ -219,7 +219,7 @@ export function AdminDashboardClient({
       showToast("Destinasi wisata baru berhasil ditambahkan!");
       setNewDest({
         name: "",
-        category: "Wisata Alam & Ngarai",
+        category: "Wisata Alam",
         nagariId: "nag-koto-gadang",
         shortDesc: "",
         ticketPrice: 15000,
@@ -715,7 +715,7 @@ export function AdminDashboardClient({
                   onChange={(e) => setNewDest({ ...newDest, category: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#1C1917]/15 text-sm"
                 >
-                  <option>Wisata Alam & Ngarai</option>
+                  <option>Wisata Alam</option>
                   <option>Kerajinan & Budaya</option>
                   <option>Kuliner Legendaris</option>
                   <option>Homestay & Penginapan</option>

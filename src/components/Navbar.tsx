@@ -43,20 +43,20 @@ export function Navbar() {
       <MarawaStripe className="h-[3px]" />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+        <Link href="/" className="flex items-center gap-2.5 group shrink-0 min-w-0">
           <img
             src="/images/logo-agam.png"
             alt="Logo Kabupaten Agam"
-            className="w-10 h-10 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
+            className="w-8 h-8 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="leading-tight">
-            <div className="font-editorial text-lg sm:text-xl font-bold tracking-tight text-[#7F1D1D] flex items-center gap-1.5">
-              IV Koto
-              <span className="text-[10px] font-sans font-bold uppercase tracking-widest bg-[#D97706]/15 text-[#92400E] px-1.5 py-0.5 rounded">
+          <div className="leading-tight min-w-0">
+            <div className="font-editorial text-base sm:text-xl font-bold tracking-tight text-[#7F1D1D] flex items-center gap-1.5 whitespace-nowrap">
+              <span>IV Koto</span>
+              <span className="text-[9px] sm:text-[10px] font-sans font-bold uppercase tracking-wider sm:tracking-widest bg-[#D97706]/15 text-[#92400E] px-1.5 py-0.5 rounded shrink-0">
                 Agam, Sumbar
               </span>
             </div>
-            <p className="text-[11px] text-[#1C1917]/65 font-medium hidden sm:block">
+            <p className="text-[11px] text-[#1C1917]/65 font-medium hidden sm:block truncate">
               Smart Nagari Ecosystem · KKN-PPM UGM 2027
             </p>
           </div>

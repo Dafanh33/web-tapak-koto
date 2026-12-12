@@ -25,12 +25,12 @@ interface MemoryStore {
 }
 
 const globalStore = globalThis as unknown as {
-  __tapakKotoStoreV3?: MemoryStore;
+  __tapakKotoStoreV4?: MemoryStore;
 };
 
 function getMemoryStore(): MemoryStore {
-  if (!globalStore.__tapakKotoStoreV3) {
-    globalStore.__tapakKotoStoreV3 = {
+  if (!globalStore.__tapakKotoStoreV4) {
+    globalStore.__tapakKotoStoreV4 = {
       nagaris: structuredClone(NAGARI_SEED),
       destinations: structuredClone(DESTINATION_SEED),
       umkmProducts: structuredClone(UMKM_SEED),
@@ -39,7 +39,7 @@ function getMemoryStore(): MemoryStore {
       bookingTickets: structuredClone(BOOKING_TICKETS_SEED),
     };
   }
-  return globalStore.__tapakKotoStoreV3;
+  return globalStore.__tapakKotoStoreV4;
 }
 
 async function withDbFallback<T>(
@@ -91,6 +91,11 @@ export async function getAllNagaris(): Promise<NagariSeed[]> {
 // ==========================================
 // DESTINATIONS
 // ==========================================
+function normalizeDestCategory(cat: string): DestinationSeed["category"] {
+  if (cat === "Wisata Alam & Ngarai") return "Wisata Alam";
+  return cat as DestinationSeed["category"];
+}
+
 export async function getAllDestinations(): Promise<DestinationSeed[]> {
   return withDbFallback(
     async () => {
@@ -100,7 +105,7 @@ export async function getAllDestinations(): Promise<DestinationSeed[]> {
       if (rows.length === 0) return getMemoryStore().destinations;
       return rows.map((r) => ({
         ...r,
-        category: r.category as DestinationSeed["category"],
+        category: normalizeDestCategory(r.category),
         roadAccessStatus: r.roadAccessStatus as DestinationSeed["roadAccessStatus"],
         reviews: parseReviews(r.reviewsJson),
       }));
@@ -116,7 +121,7 @@ export async function getDestinationBySlug(slug: string): Promise<DestinationSee
       if (!r) return getMemoryStore().destinations.find((d) => d.slug === slug) ?? null;
       return {
         ...r,
-        category: r.category as DestinationSeed["category"],
+        category: normalizeDestCategory(r.category),
         roadAccessStatus: r.roadAccessStatus as DestinationSeed["roadAccessStatus"],
         reviews: parseReviews(r.reviewsJson),
       };

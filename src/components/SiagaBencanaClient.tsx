@@ -18,6 +18,11 @@ import {
   Loader2,
   Radio,
   RefreshCw,
+  Navigation,
+  Users,
+  Droplets,
+  Ambulance,
+  ShieldCheck,
 } from "lucide-react";
 import type {
   DisasterStatusSeed,
@@ -26,6 +31,93 @@ import type {
 } from "@/lib/seed-data";
 import { EMERGENCY_CONTACTS } from "@/lib/seed-data";
 import { SongketDivider } from "./MinangOrnaments";
+import { BnpbEvacuationSigns } from "./BnpbEvacuationSigns";
+
+type HazardType = "all" | "gempa" | "galodo" | "longsor";
+
+interface EvacMeta {
+  safeFor: ("gempa" | "galodo" | "longsor")[];
+  access: string;
+  waterP3k: string;
+  zoneNote: string;
+}
+
+const EVAC_META_BY_NAGARI: Record<string, EvacMeta> = {
+  "nag-koto-gadang": {
+    safeFor: ["gempa", "galodo", "longsor"],
+    access: "Ambulans & Mobil Evakuasi (Aspal Datar)",
+    waterP3k: "Air Bersih Masjid Nurul Iman · Kotak P3K & Pustu",
+    zoneNote: "Lapangan terbuka luas di dataran atas, jauh dari tebing Ngarai Sianok.",
+  },
+  "nag-guguak-tabek-sarojo": {
+    safeFor: ["gempa", "galodo", "longsor"],
+    access: "Ambulans IGD & Truk Logistik (Jalur Utama 2 Arah)",
+    waterP3k: "Air Bersih PDAM · IGD 24 Jam UPTD Puskesmas IV Koto",
+    zoneNote: "Zona stabil pusat layanan medis kecamatan, bebas aliran sungai deras.",
+  },
+  "nag-sianok-anam-suku": {
+    safeFor: ["gempa", "galodo"],
+    access: "Mobil Evakuasi & Ambulans (Jalur Sianok Atas)",
+    waterP3k: "Air Bersih SDN 03 Sianok · Posko P3K KSB",
+    zoneNote: "Dataran atas jauh dari dasar sungai Batang Sianok & potensi luapan lembah.",
+  },
+  "nag-koto-tuo": {
+    safeFor: ["gempa", "galodo", "longsor"],
+    access: "Ambulans & Kendaraan Roda 4 (Akses 7 Jorong)",
+    waterP3k: "Air Bersih Masjid Al-Mubarak · P3K Posko Nagari",
+    zoneNote: "Area datar stabil di ketinggian 1.115 mdpl, jauh dari tebing curam.",
+  },
+  "nag-koto-panjang": {
+    safeFor: ["gempa", "longsor"],
+    access: "Ambulans & Mobil Logistik (Jalan Nagari Mulus)",
+    waterP3k: "Air Bersih Masjid Jihad & Masjid Jamik · P3K KSB",
+    zoneNote: "Kawasan terbuka persawahan & halaman masjid luas, stabil dari longsor tebing.",
+  },
+  "nag-balingka": {
+    safeFor: ["gempa", "galodo"],
+    access: "Ambulans & Truk BPBD (Dekat Kantor Camat IV Koto)",
+    waterP3k: "Air Bersih Posko BPBD · Poskesri & Tim Medis Balingka",
+    zoneNote: "Dataran aman Subarang di luar alur sungai hulu Singgalang, dilengkapi posko BPBD.",
+  },
+  "nag-sungai-landia": {
+    safeFor: ["galodo", "longsor"],
+    access: "Mobil Evakuasi & Ambulans (Akses Balai Adat)",
+    waterP3k: "Air Bersih Mata Air Nagari · P3K Balai Adat & SDN 01",
+    zoneNote: "Area datar puncak stabil jauh dari tebing curam jalur Bukittinggi–Maninjau & DAS Batang Sungai Landia.",
+  },
+};
+
+const HAZARD_FILTERS: {
+  id: HazardType;
+  label: string;
+  desc: string;
+  pinColor: string;
+}[] = [
+  {
+    id: "all",
+    label: "Semua Ancaman",
+    desc: "Menampilkan seluruh 7 titik kumpul utama di Kecamatan IV Koto.",
+    pinColor: "#14532D",
+  },
+  {
+    id: "gempa",
+    label: "Titik Aman Gempa Bumi",
+    desc: "Lapangan terbuka luas, jauh dari tebing ngarai & bangunan bertingkat.",
+    pinColor: "#15803D",
+  },
+  {
+    id: "galodo",
+    label: "Zona Aman Banjir Bandang / Galodo",
+    desc: "Dataran tinggi aman dari aliran sungai & lereng Gunung Marapi/Singgalang.",
+    pinColor: "#0369A1",
+  },
+  {
+    id: "longsor",
+    label: "Zona Aman Tanah Longsor",
+    desc: "Area datar stabil jauh dari tebing curam jalur Bukittinggi–Maninjau.",
+    pinColor: "#B45309",
+  },
+];
 
 interface WeatherInfo {
   temperatureC: number;
@@ -134,6 +226,7 @@ export function SiagaBencanaClient({
   nagaris: NagariSeed[];
 }) {
   const [statuses, setStatuses] = useState<DisasterStatusSeed[]>(initialStatuses);
+  const [hazardFilter, setHazardFilter] = useState<HazardType>("all");
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [reports, setReports] = useState<CitizenReportSeed[]>(initialReports);
@@ -153,12 +246,12 @@ export function SiagaBencanaClient({
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
-  const syncRealtime = useCallback(async () => {
+  const syncRealtime = useCallback(async (force = false) => {
     setRefreshing(true);
     try {
       const [disRes, wxRes] = await Promise.all([
         fetch("/api/disaster", { cache: "no-store" }),
-        fetch("/api/weather", { cache: "no-store" }),
+        fetch(force ? "/api/weather?refresh=true" : "/api/weather", { cache: "no-store" }),
       ]);
       if (disRes.ok) {
         const d = await disRes.json();
@@ -185,16 +278,52 @@ export function SiagaBencanaClient({
 
   const waspadaCount = statuses.filter((s) => s.alertLevel !== "AMAN").length;
 
+  const enrichedEvacPoints = useMemo(() => {
+    return statuses.map((s) => {
+      const nag = nagaris.find((n) => n.id === s.nagariId);
+      const meta: EvacMeta = EVAC_META_BY_NAGARI[s.nagariId] || {
+        safeFor: ["gempa", "galodo", "longsor"],
+        access: "Ambulans & Mobil Evakuasi",
+        waterP3k: "Air Bersih & Kotak P3K Posko",
+        zoneNote: "Titik kumpul aman standar Nagari IV Koto.",
+      };
+      return {
+        ...s,
+        elevationLabel: nag?.elevationRange || `${nag?.elevation ?? 950} mdpl`,
+        ...meta,
+        googleMapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${s.evacuationLat},${s.evacuationLng}`,
+      };
+    });
+  }, [statuses, nagaris]);
+
+  const filteredEvacPoints = useMemo(() => {
+    if (hazardFilter === "all") return enrichedEvacPoints;
+    return enrichedEvacPoints.filter((pt) => pt.safeFor.includes(hazardFilter));
+  }, [enrichedEvacPoints, hazardFilter]);
+
+  const activeFilterInfo =
+    HAZARD_FILTERS.find((f) => f.id === hazardFilter) || HAZARD_FILTERS[0];
+
   const evacPins = useMemo(
     () =>
-      statuses.map((s) => ({
+      filteredEvacPoints.map((s) => ({
         lat: s.evacuationLat,
         lng: s.evacuationLng,
-        title: `Titik Evakuasi ${s.nagariName}`,
-        subtitle: `${s.evacuationPoint} (Kapasitas ${s.evacuationCapacity} jiwa)`,
-        color: s.alertLevel === "AMAN" ? "#14532D" : "#D97706",
+        title: `${s.evacuationPoint} (${s.nagariName})`,
+        subtitle: `Kapasitas ${s.evacuationCapacity} jiwa · ${s.elevationLabel} · ${s.access}`,
+        color:
+          hazardFilter === "all"
+            ? s.alertLevel === "AMAN"
+              ? "#14532D"
+              : "#D97706"
+            : activeFilterInfo.pinColor,
+        badge:
+          hazardFilter === "all"
+            ? `Status ${s.alertLevel}`
+            : activeFilterInfo.label,
+        googleMapsUrl: s.googleMapsUrl,
       })),
-    [statuses]
+    [filteredEvacPoints, hazardFilter, activeFilterInfo]
   );
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -255,7 +384,7 @@ export function SiagaBencanaClient({
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={syncRealtime}
+                onClick={() => syncRealtime(true)}
                 disabled={refreshing}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white text-xs font-bold shadow-md transition-colors cursor-pointer"
               >
@@ -418,22 +547,151 @@ export function SiagaBencanaClient({
         </div>
       </section>
 
-      {/* 3. EVACUATION MAP + CROWDSOURCED CITIZEN REPORT */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Evacuation Map */}
-        <div className="lg:col-span-6 space-y-4">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#14532D]">
-              Peta & Direktori Titik Kumpul
+      {/* 3. MULTI-HAZARD EVACUATION MAP & BNPB DIRECTORY */}
+      <section className="rounded-3xl bg-white border border-[#14532D]/25 shadow-xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#14532D]">
+              <ShieldCheck className="w-4 h-4" /> Standar Mitigasi Multi-Ancaman BNPB
             </span>
-            <h2 className="font-editorial text-2xl font-bold text-[#1C1917]">
-              Sebaran Titik Evakuasi Aman 7 Nagari
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">
+              Peta &amp; Direktori Titik Evakuasi Aman 7 Nagari
             </h2>
+            <p className="text-xs sm:text-sm text-[#1C1917]/70 mt-1">
+              Pilih jenis ancaman bencana untuk menyaring zona evakuasi terverifikasi, memeriksa kapasitas, akses ambulans, air bersih &amp; P3K, serta membuka navigasi langsung via Google Maps.
+            </p>
           </div>
-          <MiniLocationMap pins={evacPins} zoom={12} heightClass="h-[360px]" />
+          <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-50 text-[#14532D] border border-emerald-200 shrink-0">
+            Menampilkan {filteredEvacPoints.length} dari {enrichedEvacPoints.length} Titik Kumpul
+          </span>
+        </div>
 
+        {/* Multi-Hazard Interactive Filter Buttons */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap gap-2">
+            {HAZARD_FILTERS.map((hf) => {
+              const active = hazardFilter === hf.id;
+              return (
+                <button
+                  key={hf.id}
+                  type="button"
+                  onClick={() => setHazardFilter(hf.id)}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#14532D] text-white border-[#14532D] shadow-md"
+                      : "bg-[#FAF9F6] hover:bg-[#F4F0E8] text-[#1C1917] border-[#1C1917]/15"
+                  }`}
+                >
+                  {hf.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-[#14532D] font-medium bg-emerald-50/70 border border-emerald-200/70 px-3.5 py-2 rounded-xl">
+            <strong>Kriteria Zona Aktif:</strong> {activeFilterInfo.desc}
+          </p>
+        </div>
+
+        {/* Live Filtered Leaflet Map */}
+        <MiniLocationMap pins={evacPins} zoom={12} heightClass="h-[390px]" />
+
+        {/* Detailed Evacuation Point Directory Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+          {filteredEvacPoints.map((pt) => (
+            <div
+              key={pt.id}
+              className="rounded-2xl bg-[#FAF9F6] border border-[#1C1917]/10 p-5 flex flex-col justify-between gap-4 hover:border-[#14532D]/40 transition-colors"
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold text-[#7F1D1D] uppercase tracking-wider">
+                      {pt.nagariName}
+                    </p>
+                    <h3 className="font-editorial text-lg font-bold text-[#1C1917] leading-snug mt-0.5">
+                      {pt.evacuationPoint}
+                    </h3>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      pt.alertLevel === "AMAN"
+                        ? "bg-emerald-100 text-[#14532D]"
+                        : "bg-amber-100 text-[#92400E]"
+                    }`}
+                  >
+                    {pt.alertLevel}
+                  </span>
+                </div>
+
+                {/* Safe Hazard Tags */}
+                <div className="flex flex-wrap gap-1.5">
+                  {pt.safeFor.includes("gempa") && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#14532D] text-[10px] font-bold">
+                      ✓ Aman Gempa
+                    </span>
+                  )}
+                  {pt.safeFor.includes("galodo") && (
+                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-bold">
+                      ✓ Aman Galodo
+                    </span>
+                  )}
+                  {pt.safeFor.includes("longsor") && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-[#92400E] text-[10px] font-bold">
+                      ✓ Aman Longsor
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-[#1C1917]/70 leading-relaxed">{pt.zoneNote}</p>
+
+                {/* Facilities & Specs */}
+                <div className="space-y-1.5 text-xs bg-white p-3 rounded-xl border border-[#1C1917]/10">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#1C1917]/60 inline-flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#7F1D1D]" /> Kapasitas
+                    </span>
+                    <strong className="text-[#1C1917]">{pt.evacuationCapacity} jiwa</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#1C1917]/60 inline-flex items-center gap-1.5">
+                      <Mountain className="w-3.5 h-3.5 text-[#D97706]" /> Ketinggian
+                    </span>
+                    <strong className="text-[#1C1917]">{pt.elevationLabel}</strong>
+                  </div>
+                  <div className="flex items-start gap-1.5 pt-1 border-t border-[#1C1917]/10">
+                    <Ambulance className="w-3.5 h-3.5 text-[#DC2626] shrink-0 mt-0.5" />
+                    <span className="text-[11px] text-[#1C1917]/80">{pt.access}</span>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <Droplets className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+                    <span className="text-[11px] text-[#1C1917]/80">{pt.waterP3k}</span>
+                  </div>
+                </div>
+              </div>
+
+              <a
+                href={pt.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-3.5 rounded-xl bg-[#14532D] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5" /> Arahkan via Google Maps
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. PANEL RAMBU-RAMBU EVAKUASI STANDAR NASIONAL BNPB */}
+      <BnpbEvacuationSigns />
+
+      <SongketDivider />
+
+      {/* 5. CROWDSOURCED CITIZEN REPORTS FEED + FORM */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-6 space-y-4">
           {/* Recent Citizen Reports Feed */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3">
             <h3 className="font-editorial text-xl font-bold text-[#1C1917] flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-[#D97706]" /> Laporan Lapangan Warga Terkini (
               {reports.length})

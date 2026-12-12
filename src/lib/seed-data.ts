@@ -34,7 +34,7 @@ export interface DestinationSeed {
   slug: string;
   name: string;
   category:
-    | "Wisata Alam & Ngarai"
+    | "Wisata Alam"
     | "Kerajinan & Budaya"
     | "Kuliner Legendaris"
     | "Homestay & Penginapan"
@@ -317,7 +317,7 @@ export const DESTINATION_SEED: DestinationSeed[] = [
     id: "dest-janjang-koto-gadang",
     slug: "janjang-koto-gadang",
     name: "Janjang Koto Gadang (Great Wall of IV Koto)",
-    category: "Wisata Alam & Ngarai",
+    category: "Wisata Alam",
     nagariId: "nag-koto-gadang",
     nagariName: "Nagari Koto Gadang",
     shortDesc:
@@ -429,7 +429,7 @@ export const DESTINATION_SEED: DestinationSeed[] = [
     id: "dest-panorama-ngarai-sianok",
     slug: "panorama-ngarai-sianok-iv-koto",
     name: "Panorama Lembah Ngarai Sianok & Tabiang Takuruang",
-    category: "Wisata Alam & Ngarai",
+    category: "Wisata Alam",
     nagariId: "nag-sianok-anam-suku",
     nagariName: "Nagari Sianok Anam Suku",
     shortDesc:
@@ -633,7 +633,7 @@ export const DESTINATION_SEED: DestinationSeed[] = [
     id: "dest-air-terjun-balingka",
     slug: "air-terjun-hutan-balingka",
     name: "Air Terjun Sarasah Balingka & Ekowisata Singgalang",
-    category: "Wisata Alam & Ngarai",
+    category: "Wisata Alam",
     nagariId: "nag-balingka",
     nagariName: "Nagari Balingka",
     shortDesc:

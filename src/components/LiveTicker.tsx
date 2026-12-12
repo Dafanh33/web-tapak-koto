@@ -9,6 +9,7 @@ interface WeatherTick {
   temperatureC: number;
   humidityPct: number;
   windKmh: number;
+  precipitationMm: number;
   conditionLabel: string;
 }
 
@@ -17,19 +18,25 @@ export function LiveTicker() {
   const [weather, setWeather] = useState<WeatherTick | null>(null);
 
   useEffect(() => {
-    fetch("/api/disaster")
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.statuses)) setStatuses(d.statuses);
-      })
-      .catch(() => {});
+    const load = () => {
+      fetch("/api/disaster")
+        .then((r) => r.json())
+        .then((d) => {
+          if (Array.isArray(d.statuses)) setStatuses(d.statuses);
+        })
+        .catch(() => {});
 
-    fetch("/api/weather")
-      .then((r) => r.json())
-      .then((w) => {
-        if (typeof w?.temperatureC === "number") setWeather(w);
-      })
-      .catch(() => {});
+      fetch("/api/weather")
+        .then((r) => r.json())
+        .then((w) => {
+          if (typeof w?.temperatureC === "number") setWeather(w);
+        })
+        .catch(() => {});
+    };
+
+    load();
+    const interval = setInterval(load, 15 * 60 * 1000); // sinkron tiap 15 menit
+    return () => clearInterval(interval);
   }, []);
 
   const kotoGadang = statuses.find((s) => s.nagariId === "nag-koto-gadang");
@@ -41,8 +48,8 @@ export function LiveTicker() {
       icon: CloudSun,
       tone: "text-amber-300",
       text: weather
-        ? `Cuaca IV Koto Hari Ini: ${weather.conditionLabel} ${weather.temperatureC}°C · Kelembapan ${weather.humidityPct}% · Angin ${weather.windKmh} km/jam`
-        : "Cuaca IV Koto Hari Ini: Cerah Berawan 21°C · Kelembapan 76% · Angin 8 km/jam",
+        ? `Cuaca Live IV Koto: ${weather.conditionLabel} ${weather.temperatureC}°C · Kelembapan ${weather.humidityPct}% · Hujan ${weather.precipitationMm} mm · Angin ${weather.windKmh} km/jam`
+        : "Cuaca Live IV Koto: Cerah Berawan 21°C · Kelembapan 76% · Angin 8 km/jam",
     },
     {
       icon: Navigation,

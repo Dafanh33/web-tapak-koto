@@ -16,13 +16,13 @@ import {
   Ticket,
   Sparkles,
 } from "lucide-react";
-import type { DestinationSeed } from "@/lib/seed-data";
+import type { DestinationSeed, NagariSeed } from "@/lib/seed-data";
 import { formatRupiah } from "@/lib/format";
 import { SongketDivider } from "./MinangOrnaments";
 
 const CATEGORIES = [
   "Semua",
-  "Wisata Alam & Ngarai",
+  "Wisata Alam",
   "Kerajinan & Budaya",
   "Kuliner Legendaris",
   "Homestay & Penginapan",
@@ -38,10 +38,15 @@ interface ItinerarySlot {
 
 export function WisataCatalogClient({
   destinations,
+  nagaris = [],
+  initialNagariSlug = "all",
 }: {
   destinations: DestinationSeed[];
+  nagaris?: NagariSeed[];
+  initialNagariSlug?: string;
 }) {
   const [category, setCategory] = useState("Semua");
+  const [nagariSlug, setNagariSlug] = useState(initialNagariSlug);
   const [search, setSearch] = useState("");
   const [activeDay, setActiveDay] = useState(1);
   const [itinerary, setItinerary] = useState<ItinerarySlot[]>(() => {
@@ -74,18 +79,30 @@ export function WisataCatalogClient({
   });
   const [copied, setCopied] = useState(false);
 
+  const activeNagari = useMemo(
+    () => nagaris.find((n) => n.slug === nagariSlug) || null,
+    [nagaris, nagariSlug]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return destinations.filter((d) => {
-      const catOk = category === "Semua" || d.category === category;
+      const normalizedCat =
+        d.category === ("Wisata Alam & Ngarai" as string) ? "Wisata Alam" : d.category;
+      const catOk = category === "Semua" || normalizedCat === category;
+      const nagOk =
+        nagariSlug === "all" ||
+        !activeNagari ||
+        d.nagariId === activeNagari.id ||
+        d.nagariName.toLowerCase() === activeNagari.name.toLowerCase();
       const qOk =
         !q ||
         d.name.toLowerCase().includes(q) ||
         d.nagariName.toLowerCase().includes(q) ||
         d.shortDesc.toLowerCase().includes(q);
-      return catOk && qOk;
+      return catOk && nagOk && qOk;
     });
-  }, [destinations, category, search]);
+  }, [destinations, category, nagariSlug, activeNagari, search]);
 
   const addToItinerary = (dest: DestinationSeed) => {
     const daySlots = itinerary.filter((s) => s.day === activeDay);
@@ -161,37 +178,104 @@ export function WisataCatalogClient({
         </div>
 
         {/* Search & Filter */}
-        <div className="mt-6 flex flex-col md:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#7F1D1D] absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari destinasi, nagari, atau kuliner..."
-              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#FAF9F6] text-[#1C1917] text-sm focus:outline-none"
-            />
+        <div className="mt-6 flex flex-col gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-5 relative">
+              <Search className="w-4 h-4 text-[#7F1D1D] absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari destinasi, nagari, atau kuliner..."
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#FAF9F6] text-[#1C1917] text-sm focus:outline-none"
+              />
+            </div>
+            {nagaris.length > 0 && (
+              <div className="md:col-span-3">
+                <select
+                  value={nagariSlug}
+                  onChange={(e) => setNagariSlug(e.target.value)}
+                  className="w-full px-3.5 py-3 rounded-xl bg-[#FAF9F6] text-[#1C1917] text-sm font-semibold focus:outline-none"
+                  aria-label="Filter Berdasarkan Nagari"
+                >
+                  <option value="all">Semua 7 Nagari IV Koto</option>
+                  {nagaris.map((n) => (
+                    <option key={n.id} value={n.slug}>
+                      {n.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className={`${nagaris.length > 0 ? "md:col-span-4" : "md:col-span-7"} flex items-center gap-1.5 overflow-x-auto pb-1`}>
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                    category === cat
+                      ? "bg-[#D97706] text-white shadow-sm"
+                      : "bg-white/12 text-white/85 hover:bg-white/20"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {CATEGORIES.map((cat) => (
+          {activeNagari && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-amber-200">
+              <span>
+                Menampilkan destinasi untuk <strong>{activeNagari.name}</strong> ({filtered.length}{" "}
+                destinasi)
+              </span>
               <button
-                key={cat}
                 type="button"
-                onClick={() => setCategory(cat)}
-                className={`shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                  category === cat
-                    ? "bg-[#D97706] text-white shadow-sm"
-                    : "bg-white/12 text-white/85 hover:bg-white/20"
-                }`}
+                onClick={() => setNagariSlug("all")}
+                className="underline hover:text-white font-bold cursor-pointer"
               >
-                {cat}
+                Tampilkan Semua 7 Nagari
               </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Catalog Grid */}
+      {filtered.length === 0 ? (
+        <div className="rounded-3xl bg-white border border-[#D97706]/30 p-10 text-center space-y-3">
+          <p className="font-editorial text-2xl font-bold text-[#1C1917]">
+            {activeNagari
+              ? `Destinasi Terkurasi di ${activeNagari.name} Sedang Diperbarui`
+              : "Tidak Ada Destinasi yang Cocok"}
+          </p>
+          <p className="text-sm text-[#1C1917]/70 max-w-lg mx-auto">
+            {activeNagari
+              ? `${activeNagari.name} (${activeNagari.tagline}) sedang dalam tahap kurasi destinasi baru oleh Tim KKN Tapak Koto. Anda dapat menjelajahi seluruh destinasi IV Koto atau produk UMKM dari nagari ini.`
+              : "Coba ubah kata kunci pencarian atau pilih kategori lain."}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setNagariSlug("all");
+                setCategory("Semua");
+                setSearch("");
+              }}
+              className="px-4 py-2.5 rounded-xl bg-[#7F1D1D] text-white text-xs font-bold cursor-pointer"
+            >
+              Lihat Semua Destinasi IV Koto
+            </button>
+            <Link
+              href="/umkm"
+              className="px-4 py-2.5 rounded-xl bg-[#14532D] text-white text-xs font-bold"
+            >
+              Lihat Produk UMKM Nagari
+            </Link>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((dest) => (
           <div
@@ -278,6 +362,7 @@ export function WisataCatalogClient({
           </div>
         ))}
       </div>
+      )}
 
       <SongketDivider />
 

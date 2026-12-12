@@ -114,7 +114,12 @@ export function Footer() {
               </p>
               <p className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                <span>tapakkoto.kknugm@gmail.com</span>
+                <a
+                  href="mailto:tapakkoto@gmail.com"
+                  className="hover:text-[#F59E0B] transition-colors"
+                >
+                  tapakkoto@gmail.com
+                </a>
               </p>
               <p className="flex items-start gap-2.5">
                 <Bug className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />

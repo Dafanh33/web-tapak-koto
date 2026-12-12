@@ -20,6 +20,10 @@ const EXT_TO_MIME: Record<string, string> = {
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 
+function isReadOnlyServerlessEnv(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
 export async function GET(req: NextRequest) {
   const rawName = req.nextUrl.searchParams.get("file") || "";
   const safeName = path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, "");
@@ -57,7 +61,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ext = ALLOWED_TYPES.get(file.type.toLowerCase());
+    const mime = file.type.toLowerCase();
+    const ext = ALLOWED_TYPES.get(mime);
     if (!ext) {
       return NextResponse.json(
         { error: "Format gambar harus JPG, PNG, WEBP, atau GIF." },
@@ -74,6 +79,18 @@ export async function POST(req: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const dataUrl = `data:${mime};base64,${buffer.toString("base64")}`;
+
+    // On Vercel / serverless read-only filesystem, return Data URL directly so it persists permanently in Neon PostgreSQL
+    if (isReadOnlyServerlessEnv()) {
+      return NextResponse.json(
+        {
+          url: dataUrl,
+          storage: "database-data-url",
+        },
+        { status: 201 }
+      );
+    }
 
     const baseName =
       file.name
@@ -91,12 +108,19 @@ export async function POST(req: NextRequest) {
         {
           url: `/api/upload?file=${encodeURIComponent(fileName)}`,
           publicPath: `/images/uploads/${fileName}`,
+          storage: "local-disk",
         },
         { status: 201 }
       );
     } catch {
-      const dataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
-      return NextResponse.json({ url: dataUrl }, { status: 201 });
+      // Fallback to permanent Data URL if local disk is read-only
+      return NextResponse.json(
+        {
+          url: dataUrl,
+          storage: "database-data-url",
+        },
+        { status: 201 }
+      );
     }
   } catch (err) {
     return NextResponse.json(

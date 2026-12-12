@@ -21,6 +21,7 @@ import {
   Check,
   Award,
   TrendingUp,
+  ExternalLink,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -45,7 +46,7 @@ import { useHeroMedia } from "@/context/HeroMediaContext";
 
 const PLANNER_CATEGORIES = [
   "Semua",
-  "Wisata Alam & Ngarai",
+  "Wisata Alam",
   "Kerajinan & Budaya",
   "Kuliner Legendaris",
   "Homestay & Penginapan",
@@ -336,7 +337,7 @@ export function HomeClient({
             </h1>
 
             <p className="text-base sm:text-lg text-[#FAF9F6]/85 leading-relaxed max-w-2xl font-normal">
-              Optimalisasi potensi geowisata Ngarai Sianok, pemberdayaan UMKM pengrajin perak & sulaman Koto Gadang, serta sistem rehabilitasi dan kesiapsiagaan pascabencana berbasis digital.
+              Optimalisasi Potensi Nagari dan Rehabilitasi Pascabencana Melalui Integrasi Pariwisata Berbasis Digital Serta Pemberdayaan UMKM yang Mandiri dan Berkelanjutan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -787,6 +788,35 @@ export function HomeClient({
               </div>
 
               <div className="flex flex-wrap gap-2.5">
+                {selectedNagari.slug === "koto-gadang" ? (
+                  <a
+                    href="https://www.kotogadang.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white text-xs font-bold shadow-md transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Jelajahi Nagari
+                  </a>
+                ) : selectedNagari.slug === "guguak-tabek-sarojo" ? (
+                  <a
+                    href={
+                      process.env.NEXT_PUBLIC_GUGUAK_URL ||
+                      "https://web-guguak-tabek-sarojo.vercel.app"
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white text-xs font-bold shadow-md transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Jelajahi Nagari
+                  </a>
+                ) : (
+                  <Link
+                    href={`/wisata?nagari=${selectedNagari.slug}`}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white text-xs font-bold shadow-md transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Jelajahi Nagari
+                  </Link>
+                )}
                 <Link
                   href="/peta-pintar"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#7F1D1D] hover:bg-[#5C1313] text-white text-xs font-bold transition-colors"

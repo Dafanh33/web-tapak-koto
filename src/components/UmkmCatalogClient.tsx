@@ -60,12 +60,57 @@ export function UmkmCatalogClient({
     imageUrl: "",
   });
 
+  const compressImageForUpload = async (file: File): Promise<File> => {
+    if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        const maxDim = 1024;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            const base = file.name.replace(/\.[^.]+$/, "") || "produk-umkm";
+            resolve(new File([blob], `${base}.jpg`, { type: "image/jpeg" }));
+          },
+          "image/jpeg",
+          0.78
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+      img.src = objUrl;
+    });
+  };
+
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setRegError(null);
     setUploadingImg(true);
     try {
+      const file = await compressImageForUpload(rawFile);
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
@@ -76,7 +121,8 @@ export function UmkmCatalogClient({
       }
       throw new Error(data.error || "Upload gagal");
     } catch {
-      // Fallback to base64 Data URL preview if server upload fails
+      // Fallback to compressed base64 Data URL preview if server upload fails
+      const file = await compressImageForUpload(rawFile);
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === "string") {
